@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vial">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f3f7fb">
+<title>Vial rekenhulp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clear, friendly-clinical — a pharmacy label in daylight
+   IDEA: the printed vial label + the syringe scale
+   PICTURE: live U-100 syringe filled to the exact units, big result beside it
+   COLOUR and TYPE: airy tinted ground, white cards, soft peptide accents (3 light palettes); Archivo numerals + Figtree
+   LAYOUT: ask bar, dose card with syringe, vial status, collapsible steps/log, trend */
+:root{color-scheme:light;--bg:#f3f7fb;--card:#fff;--soft:#eef3f8;--ink:#1b2b3a;--mut:#64748b;--line:#e2e8f0;--warn:#b4501a;--warnbg:#fff3ea;--tirz:#2f80c8;--tirzs:#e6f1fb;--reta:#e0772e;--retas:#fdf0e6;--sh:0 1px 2px rgba(20,40,60,.04),0 8px 24px rgba(20,40,60,.06);--acc:var(--tirz);--accs:var(--tirzs)}
+:root[data-pal=lavendel]{--bg:#f6f4fb;--soft:#f0edf9;--ink:#2a2540;--line:#e6e1f3;--tirz:#6b5bd2;--tirzs:#eeebfb;--reta:#df5f86;--retas:#fdebf1}
+:root[data-pal=perzik]{--bg:#fbf6f1;--soft:#f7efe7;--ink:#2d2620;--line:#eee3d8;--tirz:#2a83a3;--tirzs:#e3f2f7;--reta:#e2703a;--retas:#fdeee5}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151a21;--card:#1d242d;--soft:#252e39;--ink:#e8eef4;--mut:#9aa8b6;--line:#2e3844;--warnbg:#3a2418;--warn:#ffb38a;--tirzs:#1c3247;--retas:#3a2618;--sh:none}
+.tirz{--acc:var(--tirz);--accs:var(--tirzs)}.reta{--acc:var(--reta);--accs:var(--retas)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,4vw,44px) max(4vw,14px);max-width:1000px;margin:0 auto}
+h1,h2,.num{font-family:Archivo,system-ui,sans-serif;font-stretch:110%}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 4px;font-weight:800;text-wrap:balance}
+h2{font-size:19px;margin:0 0 12px;font-weight:700}
+p{margin:0 0 10px}.mut{color:var(--mut);font-size:14px}
+.ask{display:flex;gap:8px;margin:16px 0 4px}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 35%,transparent);outline-offset:1px;border-color:var(--acc)}
+.ask input{flex:1;box-shadow:var(--sh)}
+button{min-height:44px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.msg{min-height:22px;font-size:14px;color:var(--acc);font-weight:600}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,26px);margin-top:14px;box-shadow:var(--sh)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.tabs button{flex:none;border-radius:999px}.tabs button.on{background:var(--accs);border-color:var(--acc)}
+.tab::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-right:7px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pill{background:var(--accs);color:var(--acc);font-weight:700;border-radius:999px;padding:5px 12px;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:24px;align-items:center}
+.stepper{display:flex;gap:6px;align-items:center;margin-top:4px}
+.stepper input{text-align:center;font-weight:700;font-size:20px;max-width:120px}
+.stepper button{width:46px;font-size:20px;padding:0}
+.big{font-size:clamp(52px,10vw,80px);line-height:1;font-weight:800;color:var(--acc);white-space:nowrap}
+.big small{font-size:.33em;font-weight:700;color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0}
+label{font-size:14px;color:var(--mut);display:block}
+.fig{position:relative;min-height:130px;background:var(--soft);border-radius:16px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-family:Archivo,system-ui,sans-serif;font-size:22px;white-space:nowrap}
+.meter{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:14px 0 4px}
+.meter i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .4s}
+.warn{background:var(--warnbg);color:var(--warn);font-weight:600;font-size:14px;margin:10px 0 0;padding:9px 12px;border-radius:10px}
+.logbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.logbar .sel{flex:1 1 200px}.logbar button{flex:1 1 180px}
+.logbar .chip{flex:none}.head .seg button{white-space:nowrap}td .chip{flex:none}
+ol{padding-left:22px;margin:12px 0 0}ol li{margin:7px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n{text-align:right;white-space:nowrap}
+details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:-4px 6px 0;transition:transform .2s;flex:none}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+summary h2{margin:0}summary .mut{font-weight:400;margin-left:auto}
+.sub{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.pal{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:22px}
+.pal button{display:flex;gap:6px;align-items:center;border-radius:999px}.pal button.on{border-color:var(--ink)}
+.pal i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.fine{font-size:13px;color:var(--mut);margin-top:14px}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;min-height:44px;color:var(--mut)}
+.seg button.on{background:var(--card);color:var(--acc);box-shadow:var(--sh)}
+.head .seg button{min-height:36px;padding:4px 14px;font-size:14px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin:18px 0 12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{min-height:36px;padding:4px 11px;font-size:14px;border-radius:999px;font-weight:500}
+.chip.on{background:var(--accs);border-color:var(--acc);color:var(--acc);font-weight:700}
+.dose{display:flex;gap:12px;align-items:center;margin:6px 0 18px}
+.dose>button{width:48px;height:48px;flex:none;font-size:22px;padding:0;border-radius:50%}
+.dv{flex:1;text-align:center}.dv .num{font-size:30px;font-weight:800;line-height:1.1}
+.dv .rng{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+input[type=range]{accent-color:var(--acc);padding:0;border:0;min-height:34px;background:none;width:100%}
+.due{background:var(--accs);color:var(--acc);font-weight:700;padding:10px 14px;border-radius:12px;margin:0 0 16px}
+button.warnb{background:var(--warn);border-color:var(--warn);color:#fff}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none}
+.rem{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.rem>*{flex:1 1 200px}
+.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.calh h2{text-transform:capitalize}.calh button{width:44px;font-size:20px;padding:0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{font-size:12px;color:var(--mut);text-align:center}
+.day{min-height:54px;padding:5px 1px;border-radius:10px;border:1.5px solid transparent;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:500;font-size:14px}
+.day.has{background:var(--soft)}.day.today span{color:var(--acc);font-weight:800}
+.day.plan{border:1.5px dashed var(--acc)}.day.on{border-color:var(--ink)}
+.day i{font-style:normal;font-size:11px;font-weight:700;color:#fff;border-radius:6px;padding:0 4px;background:var(--tirz);line-height:1.5}.day i.reta{background:var(--reta)}
+.conc{background:var(--soft);border-radius:12px;padding:10px 14px;margin:0}
+@media(prefers-reduced-motion:reduce){.meter i,details>summary::after{transition:none}}
+@media(max-width:600px){.hero{grid-template-columns:1fr}table{font-size:13px}}
+.band{padding-top:max(clamp(18px,4vw,44px),env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Vial rekenhulp</h1>
+<p class="mut">Kies je middel, vul je vial in en zie direct hoeveel units je optrekt.</p>
+
+<div class="msg" id="msg"></div>
+
+<div class="tabs" id="tabs"></div>
+<div id="main"></div>
+<div id="trend"></div>
+
+
+<details class="card"><summary><h2>Back-up</h2></summary>
+<p class="mut">Gegevens staan alleen in deze browser. Kopieer de tekst hieronder om ze te bewaren, of plak een eerdere back-up en klik Herstellen.</p>
+<textarea id="bk" rows="4"></textarea>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="sm" id="bkc">Kopiëren</button><button class="sm" id="bkr">Herstellen</button></div>
+</details>
+
+<div class="pal" id="pal"><span class="mut">Kleur:</span><button class="sm" data-pal="lucht"><i style="background:#2f80c8"></i><i style="background:#e0772e"></i>Lucht</button><button class="sm" data-pal="lavendel"><i style="background:#6b5bd2"></i><i style="background:#df5f86"></i>Lavendel</button><button class="sm" data-pal="perzik"><i style="background:#2a83a3"></i><i style="background:#e2703a"></i>Perzik</button></div>
+<p class="fine">Rekenhulp, geen medisch advies. Volg de dosis en het opbouwschema van je arts. Retatrutide is (nog) niet goedgekeurd als geneesmiddel; bij vials uit niet-officiële bronnen zijn zuiverheid en werkelijke inhoud onzeker, waardoor ook deze berekening kan afwijken. Gebruik steriel materiaal en elke naald één keer.</p>
+</div>
+
+<script>
+{
+const NAME={tirz:'Tirzepatide',reta:'Retatrutide'};
+const SITES=['Buik links','Buik rechts','Bovenbeen links','Bovenbeen rechts','Arm links','Arm rechts'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=2)=>Number(n).toLocaleString('nl-NL',{maximumFractionDigits:d});
+const num=s=>parseFloat(String(s).replace(',','.'));
+const today=()=>new Date().toISOString().slice(0,10);
+const days=d=>Math.floor((new Date(today())-new Date(d))/864e5);
+let S={vials:[],active:null};
+try{const j=JSON.parse(localStorage.getItem('vialcalc')||'null');if(j&&j.vials)S=j}catch(e){}
+S.weight=S.weight||[];
+const save=()=>{try{localStorage.setItem('vialcalc',JSON.stringify(S))}catch(e){}};
+const V=()=>S.vials.find(v=>v.id===S.active);
+const used=v=>v.log.reduce((a,l)=>a+l.mg,0);
+const conc=v=>v.mg/v.ml;
+let site=null,fx=new Set(),note='',confirmLog=false,editIdx=null;
+const FX=['Misselijk','Moe','Minder trek','Maag/darm','Hoofdpijn','Reactie prikplek','Geen klachten'];
+const dd=d=>new Date(d).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
+const dt=d=>d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+function nextAt(v,from){const d=new Date(from);d.setDate(d.getDate()+v.every);const [h,m]=v.time.split(':');d.setHours(+h,+m,0,0);return d}
+
+function addVial(pep,mg,ml){
+  const v={id:Date.now().toString(36),pep,mg,ml,made:null,dose:pep==='tirz'?2.5:1,syr:100,log:[]};
+  S.vials.push(v);S.active=v.id;save();render();
+}
+function logDose(mg){
+  const v=V();if(!v)return say('Voeg eerst een vial toe.');
+  if(!v.made)v.made=today();
+  v.log.unshift({t:new Date().toISOString(),mg,site,fx:[...fx],note:note.trim()});
+  site=null;fx=new Set();note='';save();render();say(`${f(mg)} mg gelogd. Nog ${f(Math.max(0,v.mg-used(v)))} mg over.`);
+}
+function say(t){$('msg').textContent=t}
+
+
+const COL={tirz:'var(--tirz)',reta:'var(--reta)'};
+const fixVars=s=>{for(const el of s.querySelectorAll('*'))for(const a of ['fill','stroke']){const x=el.getAttribute(a);if(x&&x.startsWith('var(')){el.style[a]=x;el.removeAttribute(a)}}};
+let PAL='lucht';try{PAL=localStorage.getItem('vialpal')||'lucht'}catch(e){}
+const setPal=p=>{PAL=p;document.documentElement.dataset.pal=p;try{localStorage.setItem('vialpal',p)}catch(e){};document.querySelectorAll('#pal button').forEach(b=>b.classList.toggle('on',b.dataset.pal===p));drawChart();const v=V();if(v)drawSyr(v.dose/conc(v)*100,v.syr)};
+function addW(kg,d){if(!(kg>0))return say('Geen geldig gewicht.');S.weight=S.weight.filter(w=>w.d!==d);S.weight.push({d,kg});S.weight.sort((a,b)=>a.d<b.d?-1:1);save();render();say(`${f(kg,1)} kg opgeslagen.`)}
+const doses=()=>S.vials.flatMap(v=>v.log.map(l=>({x:+new Date(l.t.slice(0,10)),mg:l.mg,pep:v.pep}))).sort((a,b)=>a.x-b.x);
+function renderTrend(){
+  const W8=S.weight,D=doses(),a=W8[0],z=W8[W8.length-1];
+  const ch=a&&z&&W8.length>1?z.kg-a.kg:null;
+  $('trend').innerHTML=`<div class="card">
+  <h2>Gewicht en dosis</h2>
+  ${ch!==null?`<p><b class="num" style="font-size:28px">${ch>0?'+':''}${f(ch,1)} kg</b> <span class="mut">(${ch>0?'+':''}${f(ch/a.kg*100,1)}%) sinds ${esc(new Date(a.d).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}))} · nu ${f(z.kg,1)} kg</span></p>`:''}
+  ${W8.length||D.length?`<div class="fig" id="chart" style="min-height:300px"><svg role="img" aria-label="Grafiek van gewicht en dosis over tijd"></svg></div>
+  <p class="mut">Lijn: gewicht (kg). Staven: dosis per prik — <span style="color:${COL.tirz};font-weight:600">tirzepatide</span>, <span style="color:${COL.reta};font-weight:600">retatrutide</span>.</p>`:'<p class="mut">Log je gewicht en je prikken, dan verschijnt hier de grafiek.</p>'}
+  <form id="wf" class="row"><div><label for="wk">Gewicht (kg)</label><input id="wk" type="number" step="0.1" min="0" inputmode="decimal" required></div>
+  <div><label for="wd">Datum</label><input id="wd" type="date" value="${today()}"></div>
+  <div style="align-self:end"><button class="pri" style="width:100%">Opslaan</button></div></form>
+  ${W8.length?`<details><summary>Metingen (${W8.length})</summary><table><tbody>${W8.map((w,i)=>`<tr><td>${esc(new Date(w.d).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}))}</td><td class="n">${f(w.kg,1)} kg</td><td class="n"><button class="sm" data-wdel="${i}" aria-label="Verwijder">✕</button></td></tr>`).reverse().join('')}</tbody></table></details>`:''}
+  </div>`;
+  const c=$('chart');if(c){ro2.observe(c);drawChart()}
+}
+function ticks(a,b,n){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),st=[1,2,5,10].map(m=>m*p).find(m=>m>=r),o=[];for(let k=Math.ceil(a/st)*st;k<=b+1e-9;k+=st)o.push(+k.toFixed(6));return o}
+function drawChart(){
+  const s=document.querySelector('#chart svg');if(!s)return;
+  const W=s.clientWidth,H=s.clientHeight,L=46,R=14,T=14,B=28,G=22,W8=S.weight,D=doses();
+  const xs=[...W8.map(w=>+new Date(w.d)),...D.map(d=>d.x)];if(!xs.length||W<50)return;
+  let x0=Math.min(...xs),x1=Math.max(...xs);if(x1-x0<14*864e5){const m=(x0+x1)/2;x0=m-7*864e5;x1=m+7*864e5}
+  const pw=W-L-R,X=t=>L+(t-x0)/(x1-x0)*pw,wh=(H-T-B-G)*.6,dh=H-T-B-G-wh,dy=T+wh+G;
+  let o='';
+  if(W8.length){let ks=W8.map(w=>w.kg),a=Math.min(...ks),b=Math.max(...ks);if(b-a<2){a-=1;b+=1}const pd=(b-a)*.12;a-=pd;b+=pd;
+    const Y=k=>T+(1-(k-a)/(b-a))*wh;
+    for(const k of ticks(a,b,W<520?3:4))o+=`<line x1="${L}" x2="${W-R}" y1="${Y(k)}" y2="${Y(k)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(k)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${f(k,1)}</text>`;
+    o+=`<polyline points="${W8.map(w=>X(+new Date(w.d))+','+Y(w.kg)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    o+=W8.map(w=>`<circle cx="${X(+new Date(w.d))}" cy="${Y(w.kg)}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`).join('');
+  }else o+=`<text x="${L}" y="${T+wh/2}" font-size="13" fill="var(--mut)">Nog geen gewicht gelogd</text>`;
+  const mx=Math.max(...D.map(d=>d.mg),1),bw=Math.max(4,Math.min(14,pw/Math.max(D.length,1)*.6));
+  o+=`<line x1="${L}" x2="${W-R}" y1="${dy+dh}" y2="${dy+dh}" stroke="var(--mut)"/><text x="${L-6}" y="${dy+8}" text-anchor="end" font-size="12" fill="var(--mut)">${f(mx)} mg</text>`;
+  o+=D.map(d=>{const h=d.mg/mx*dh;return `<rect x="${X(d.x)-bw/2}" y="${dy+dh-h}" width="${bw}" height="${h}" rx="2" fill="${COL[d.pep]}"/>`}).join('');
+  const fd=t=>new Date(t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}),n=W<520?2:4;
+  for(let i=0;i<=n;i++){const t=x0+(x1-x0)*i/n;o+=`<text x="${X(t)}" y="${H-8}" font-size="12" fill="var(--mut)" text-anchor="${i===0?'start':i===n?'end':'middle'}">${fd(t)}</text>`}
+  s.innerHTML=o;fixVars(s);
+}
+const ro2=new ResizeObserver(()=>drawChart());
+const chips=(arr,cur,key,unit)=>arr.map(x=>`<button class="chip ${Math.abs(cur-x)<1e-9?'on':''}" data-${key}="${x}">${f(x)}${unit}</button>`).join('');
+function mlText(v){const c=conc(v),u=v.dose/c*100,ml=v.dose/c,r=Math.round(u*2)/2;return `= ${f(ml,3)} ml`+(Math.abs(u-r)>0.01?`<br>Op de spuit: ${f(r,1)} units ≈ ${f(r/100*c)} mg`:'')}
+function overview(){
+  const L=[`Overzicht ${new Date().toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})}`,''];
+  for(const v of S.vials){
+    L.push(`${NAME[v.pep]}: vial ${f(v.mg)} mg in ${f(v.ml)} ml BAC water (${f(conc(v),2)} mg/ml)${v.made?', opgelost '+dd(v.made):''}`);
+    L.push(`Schema: ${(v.every||7)===1?'elke dag':'om de '+(v.every||7)+' dagen'} om ${v.time||'09:00'}`);
+    if(!v.log.length)L.push('  Nog geen prikken gelogd.');
+    [...v.log].reverse().forEach(l=>L.push(`  ${dd(l.t)}: ${f(l.mg)} mg${l.site?' ('+l.site+')':''}${l.fx&&l.fx.length?' — '+l.fx.join(', '):''}${l.note?' — '+l.note:''}`));
+    L.push('');
+  }
+  const W=S.weight;
+  if(W.length){const a=W[0],z=W[W.length-1],d=z.kg-a.kg;L.push(`Gewicht: ${f(a.kg,1)} kg (${dd(a.d)}) naar ${f(z.kg,1)} kg (${dd(z.d)}), ${d>0?'+':''}${f(d,1)} kg`);W.forEach(w=>L.push(`  ${dd(w.d)}: ${f(w.kg,1)} kg`))}
+  return L.join('\n');
+}
+function remStart(v,next){const t=today();if(v.start&&v.start>=t)return v.start;return next?new Date(next.getTime()-next.getTimezoneOffset()*6e4).toISOString().slice(0,10):t}
+let calM=new Date();calM.setDate(1);let selDay=null;
+const p2=n=>String(n).padStart(2,'0');
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+function calHTML(next){
+  const by={};S.vials.forEach(v=>v.log.forEach(l=>{const k=dkey(l.t);(by[k]=by[k]||[]).push({...l,pep:v.pep})}));
+  const y=calM.getFullYear(),mo=calM.getMonth(),lead=(new Date(y,mo,1).getDay()+6)%7,dim=new Date(y,mo+1,0).getDate(),tk=dkey(new Date()),nk=next?dkey(next):null;
+  let cells=['ma','di','wo','do','vr','za','zo'].map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(lead);
+  let cnt=0,tot=0;
+  for(let d=1;d<=dim;d++){const k=`${y}-${p2(mo+1)}-${p2(d)}`,e=by[k]||[];cnt+=e.length;tot+=e.reduce((a,x)=>a+x.mg,0);
+    cells+=`<button class="day${e.length?' has':''}${k===tk?' today':''}${k===nk&&!e.length?' plan':''}${k===selDay?' on':''}" data-day="${k}" aria-label="${d} ${e.length?e.map(x=>f(x.mg)+' mg').join(', '):''}"><span>${d}</span>${e.map(x=>`<i class="${x.pep}">${f(x.mg)}</i>`).join('')}</button>`}
+  const sel=selDay&&by[selDay]?by[selDay]:null;
+  const info=selDay?(sel?sel.map(x=>`<p class="conc" style="margin-top:8px"><b>${NAME[x.pep]} ${f(x.mg)} mg</b> <span class="mut">om ${new Date(x.t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}${x.site?' · '+esc(x.site):''}${x.fx&&x.fx.length?' · '+esc(x.fx.join(', ')):''}${x.note?' · '+esc(x.note):''}</span></p>`).join(''):`<p class="mut" style="margin-top:8px">${esc(dd(selDay))}: niet geprikt${selDay===nk?' (geplande prikdag)':''}.</p>`)
+    :`<p class="mut" style="margin-top:10px">${cnt?`Deze maand ${cnt} ${cnt===1?'prik':'prikken'}, samen ${f(tot)} mg.`:'Deze maand nog niets geprikt.'} Tik op een dag voor details.${nk?' Gestippeld: volgende geplande prik.':''}</p>`;
+  return `<div class="card"><div class="calh"><button class="sm" data-cal="-1" aria-label="Vorige maand">‹</button><h2 style="margin:0">${calM.toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}</h2><button class="sm" data-cal="1" aria-label="Volgende maand">›</button></div>
+    <div class="cal">${cells}</div>${info}</div>`;
+}
+function render(){
+  document.body.className=V()?V().pep:'';
+  $('tabs').innerHTML=S.vials.map(v=>`<button class="sm tab ${v.pep} ${v.id===S.active?'on':''}" data-id="${esc(v.id)}">${NAME[v.pep]} ${f(v.mg)} mg${v.mg-used(v)<=0.001?' · leeg':''}</button>`).join('')+`<button class="sm" data-new="1">+ Nieuwe vial</button>`;
+  renderTrend();
+  const v=V();
+  if(!v){$('main').innerHTML=`<div class="card"><h2>Nog geen vial</h2><p class="mut">Voeg je vial toe om te beginnen.</p><button class="pri" data-new="1">+ Vial toevoegen</button></div>`;bk();return}
+  v.dose=Math.min(10,Math.max(1,v.dose));if(v.syr!==50&&v.syr!==100)v.syr=100;
+  const c=conc(v),ml=v.dose/c,u=ml*100,rem=Math.max(0,v.mg-used(v)),remml=rem/c,left=Math.floor(rem/v.dose+1e-9);
+  v.every=v.every||7;v.time=v.time||'09:00';confirmLog=false;
+  const last=v.log[0],next=last?nextAt(v,last.t):(v.start?(()=>{const d=new Date(v.start+'T00:00');const [h,m]=v.time.split(':');d.setHours(+h,+m,0,0);return d})():null);
+  const base=next||(()=>{const d=new Date();const [h,m]=v.time.split(':');d.setHours(+h,+m,0,0);return d})();
+  const lastFull=left>0?new Date(base.getTime()+(left-1)*v.every*864e5):null;
+  const newVial=left>0?new Date(base.getTime()+left*v.every*864e5):base;
+  const dueDiff=next?Math.round((sod(next)-sod(new Date()))/864e5):null;
+  const due=dueDiff!==null&&dueDiff<=0?`<p class="due">${dueDiff===0?'Vandaag is je prikdag, om '+esc(v.time):`Je prik is ${-dueDiff} ${dueDiff===-1?'dag':'dagen'} te laat`}</p>`:'';
+  const age=v.made?days(v.made):null;
+  let w=[];
+  if(u>v.syr)w.push(`Past niet in een ${v.syr/100} ml-spuit (${f(u,1)} units). Kies een grotere spuit of verdeel over twee keer optrekken.`);
+  if(u<5)w.push('Minder dan 5 units is lastig nauwkeurig af te lezen. Overweeg minder BAC-water bij een volgende vial.');
+  if(v.dose>rem+1e-9&&rem>0)w.push(`Er zit nog maar ${f(rem)} mg in: niet genoeg voor een volle dosis.`);
+  if(v.made&&lastFull&&(lastFull-new Date(v.made))/864e5>28)w.push(`Je laatste dosis uit deze vial valt op ${dt(lastFull)}, meer dan 28 dagen na oplossen.`);
+  if(age!==null&&age>=28)w.push(`Opgelost ${age} dagen geleden. Veel bronnen houden ~28 dagen aan als houdbaarheid na oplossen.`);
+  const sitesUsed=v.log.slice(0,3).map(l=>l.site).filter(Boolean);
+  const n=v.log.length;
+  const keep={};document.querySelectorAll('#main details[id]').forEach(d=>keep[d.id]=d.open);
+  $('main').innerHTML=`
+  <div class="card">
+    <div class="seg" role="group" aria-label="Middel">${['tirz','reta'].map(p=>`<button class="${v.pep===p?'on':''}" data-vpep="${p}">${NAME[p]}</button>`).join('')}</div>
+    <div class="set">
+      <div><label for="pm">Totale sterkte vial (mg)</label><input id="pm" type="number" step="0.5" min="0" inputmode="decimal" value="${v.mg}">
+        <div class="chips">${chips([5,10,15,20,30,40,60],v.mg,'vmg',' mg')}</div></div>
+      <div><label for="pw">BAC water (ml)</label><input id="pw" type="number" step="0.1" min="0" inputmode="decimal" value="${v.ml}">
+        <div class="chips">${chips([1,1.5,2,2.5,3],v.ml,'vml',' ml')}</div></div>
+    </div>
+    <p class="conc">Sterkte na oplossen: <b>${f(c,2)} mg/ml</b> <span class="mut">· 1 unit = ${f(c/100,3)} mg</span></p>
+  </div>
+
+  <div class="card">
+    ${due}
+    <div class="head"><h2 style="margin:0">Dosis</h2>
+      <div style="display:flex;align-items:center;gap:8px"><span class="mut">Spuit</span><div class="seg" role="group" aria-label="Spuit">${[50,100].map(z=>`<button class="${v.syr===z?'on':''}" data-vsyr="${z}">${f(z/100,1)} ml</button>`).join('')}</div></div></div>
+    <div class="dose"><button data-st="-1" aria-label="Minder">−</button>
+      <div class="dv"><div class="num" id="dval">${f(v.dose)} mg</div><input type="range" id="pr" min="1" max="10" step="0.25" value="${v.dose}" aria-label="Dosis in mg"><div class="rng"><span>1 mg</span><span>10 mg</span></div></div>
+      <button data-st="1" aria-label="Meer">+</button></div>
+    <div class="hero">
+      <div>
+        <p class="mut" style="margin:0 0 2px">Optrekken tot</p>
+        <div class="big num"><span id="units">${f(u,1)}</span><small> units</small></div>
+        <p class="mut" style="margin-top:6px" id="mlt">${mlText(v)}</p>
+      </div>
+      <div class="fig" id="syr" aria-label="Spuit gevuld tot ${f(u,1)} units"><svg></svg></div>
+    </div>
+    ${w.map(x=>`<p class="warn">${esc(x)}</p>`).join('')}
+    <div class="logbar">
+      <div class="sel"><label for="site">Prikplek${sitesUsed.length?' · laatst '+esc(sitesUsed[0]):''}</label>
+      <select id="site"><option value="">Kies plek (optioneel)</option>${SITES.map(s=>`<option ${site===s?'selected':''}${sitesUsed[0]===s?' disabled':''}>${esc(s)}</option>`).join('')}</select></div>
+      <div style="flex:1 1 100%"><label>Hoe voel je je? (optioneel)</label><div class="chips">${FX.map(x=>`<button class="chip ${fx.has(x)?'on':''}" data-fx="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <input id="note" placeholder="Notitie (optioneel)" value="${esc(note)}" style="margin-top:8px"></div>
+      <button class="pri" id="logb" style="flex-basis:100%">${f(v.dose)} mg geprikt</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Je vial</h2>
+    <div class="stat">
+      <div><span class="mut">Nog in vial</span><b>${f(rem)} mg</b><span class="mut">${f(remml)} ml</span></div>
+      <div><span class="mut">Doses over</span><b>${left}×</b><span class="mut">van ${f(v.dose)} mg</span></div>
+      <div><span class="mut">Volgende prik</span><b>${next?dt(next):'—'}</b><span class="mut">${next?'om '+esc(v.time):'nog niets gelogd'}</span></div>
+      <div><span class="mut">Nieuwe vial nodig</span><b>${dt(newVial)}</b><span class="mut">${lastFull?'laatste volle dosis '+dt(lastFull):'nu'}</span></div>
+      <div><span class="mut">Opgelost</span><b>${age===null?'—':age+' dagen'}</b><span class="mut">${v.made?esc(new Date(v.made).toLocaleDateString('nl-NL')):'nog niet'}</span></div>
+    </div>
+    <div class="meter"><i style="width:${Math.min(100,rem/v.mg*100)}%"></i></div>
+    <p class="mut">${f(rem/v.mg*100,0)}% over</p>
+    <button class="sm" id="delv" style="margin-top:10px">Vial verwijderen</button>
+  </div>
+
+  <div class="card">
+    <h2>Schema</h2>
+    <div class="row" style="margin-top:0">
+      <div><label for="pe">Hoe vaak</label><select id="pe">${[1,2,3,4,5,6,7,10,14].map(d=>`<option value="${d}" ${v.every===d?'selected':''}>${d===1?'Elke dag':'Om de '+d+' dagen'}${d===7?' (wekelijks)':''}</option>`).join('')}</select></div>
+      <div><label for="pt">Tijdstip</label><input id="pt" type="time" value="${esc(v.time)}"></div>
+      ${v.log.length?'':`<div><label for="pstart">Eerste prikdag</label><input id="pstart" type="date" value="${esc(remStart(v,next))}"></div>`}
+    </div>
+    <p class="conc">Volgende prik: <b>${next?dt(next)+' om '+esc(v.time):'telt vanaf je eerste gelogde prik'}</b></p>
+  </div>
+
+  <details class="card" id="ds" ${v.made?'':'open'}><summary><h2>Oplossen</h2><span class="mut">${v.made?'gedaan '+esc(new Date(v.made).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})):'nog te doen'}</span></summary>
+    <ol>
+      <li>Laat de vial en het BAC-water 15–30 minuten op kamertemperatuur komen.</li>
+      <li>Handen wassen. Rubber doppen van beide flesjes afnemen met een alcoholdoekje en laten drogen.</li>
+      <li>Trek <b>${f(v.ml)} ml</b> BAC-water op${v.ml>1?` (met een 1 ml-spuit: ${Math.ceil(v.ml)} keer, laatste keer ${f(v.ml-Math.floor(v.ml-1e-9))} ml)`:''}.</li>
+      <li>Prik schuin in de vial en laat het water langzaam langs de glaswand lopen, niet direct op het poeder.</li>
+      <li>Zacht rondwalsen of tussen je handen rollen tot het helder is. Niet schudden. Een paar minuten laten staan mag.</li>
+      <li>Controleer: helder en zonder deeltjes. Troebel of vlokken: niet gebruiken.</li>
+      <li>Daarna in de koelkast bewaren (2–8 °C), in het donker.</li>
+    </ol>
+    <p class="mut" style="margin-top:10px">Resultaat: ${f(v.mg)} mg in ${f(v.ml)} ml = ${f(c,3)} mg/ml.</p>
+    ${v.made?'':'<button class="sm" id="madeb">Opgelost vandaag</button>'}
+  </details>
+
+  ${calHTML(next)}
+
+  <details class="card" id="dl"><summary><h2>Logboek</h2><span class="mut">${n} ${n===1?'prik':'prikken'}</span></summary>
+    ${n?`<table><thead><tr><th>Datum</th><th>Plek</th><th style="text-align:right">mg</th><th></th></tr></thead><tbody>${v.log.map((l,i)=>{const ex=[...(l.fx||[]),l.note].filter(Boolean).join(' · ');return `<tr><td>${esc(new Date(l.t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}))}${ex?`<div class="mut">${esc(ex)}</div>`:''}</td><td>${esc(l.site||'—')}</td><td class="n">${f(l.mg)}</td><td class="n"><button class="sm" data-edit="${i}" aria-label="Bijwerkingen of notitie">✎</button> <button class="sm" data-del="${i}" aria-label="Verwijder">✕</button></td></tr>`+(editIdx===i?`<tr><td colspan="4"><label>Bijwerkingen en notitie</label><div class="chips">${FX.map(x=>`<button class="chip ${(l.fx||[]).includes(x)?'on':''}" data-efx="${esc(x)}">${esc(x)}</button>`).join('')}</div><input id="enote" value="${esc(l.note||'')}" placeholder="Notitie" style="margin:8px 0"><button class="sm pri" data-esave="1">Klaar</button></td></tr>`:'')}).join('')}</tbody></table>`:'<p class="mut" style="margin-top:8px">Nog geen prikken gelogd.</p>'}
+  </details>
+
+  <details class="card" id="do"><summary><h2>Overzicht voor je arts</h2></summary>
+    <p class="mut" style="margin-top:8px">Alle vials, prikken, bijwerkingen en je gewicht als tekst. Kopieer en plak het in een mail of bericht.</p>
+    <textarea id="ov" rows="10" readonly>${esc(overview())}</textarea>
+    <button class="sm pri" id="ovc" style="margin-top:8px">Kopiëren</button>
+  </details>`;
+  for(const k in keep){const d=$(k);if(d)d.open=keep[k]}
+  drawSyr(u,v.syr);bk();
+}
+
+function drawSyr(u,cap){
+  const s=document.querySelector('#syr svg');if(!s)return;
+  const W=s.clientWidth,H=s.clientHeight,x0=12,bx=x0+26,bw=W-bx-56,y=H/2-18,h=36;
+  const fill=Math.min(u,cap)/cap*bw,step=cap<=50?1:2;let t='';
+  for(let i=0;i<=cap;i+=step){const x=bx+i/cap*bw,maj=i%10===0;t+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+(maj?14:i%5===0?10:6)}" stroke="currentColor" stroke-width="${maj?1.4:.8}"/>`;
+    if(maj&&(W>420||i%20===0))t+=`<text x="${x}" y="${y+h+18}" font-size="12" text-anchor="middle" fill="currentColor">${i}</text>`}
+  s.innerHTML=`<g style="color:var(--mut)">
+  <rect x="${bx}" y="${y}" width="${fill}" height="${h}" fill="var(--acc)" opacity=".35"/>
+  <rect x="${bx}" y="${y}" width="${bw}" height="${h}" rx="4" fill="none" stroke="var(--ink)" stroke-width="2"/>
+  ${t}
+  <rect x="${bx+fill-4}" y="${y-4}" width="8" height="${h+8}" rx="2" fill="var(--ink)"/>
+  <line x1="${bx+fill}" y1="${H/2}" x2="${bx+bw+40}" y2="${H/2}" stroke="var(--ink)" stroke-width="3"/>
+  <rect x="${bx+bw+40}" y="${y-6}" width="6" height="${h+12}" fill="var(--ink)"/>
+  <line x1="${x0}" y1="${H/2}" x2="${bx}" y2="${H/2}" stroke="var(--mut)" stroke-width="1.5"/>
+  <text x="${bx+Math.max(fill,30)}" y="${y-10}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--acc)">${f(u,1)}</text></g>`;fixVars(s);
+}
+const ro=new ResizeObserver(()=>{const v=V();if(v)drawSyr(v.dose/conc(v)*100,v.syr)});
+new MutationObserver(()=>{const s=$('syr');if(s&&!s.dataset.o){s.dataset.o=1;ro.observe(s)}}).observe($('main'),{childList:true});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const v=V();
+  if(b.dataset.id){S.active=b.dataset.id;save();render()}
+  else if(b.dataset.st){v.dose=Math.min(10,Math.max(1,Math.round((v.dose+.25*b.dataset.st)*100)/100));save();render()}
+  else if(b.dataset.pal)setPal(b.dataset.pal);
+  else if(b.dataset.cal){calM=new Date(calM.getFullYear(),calM.getMonth()+ +b.dataset.cal,1);selDay=null;render()}
+  else if(b.dataset.day){selDay=selDay===b.dataset.day?null:b.dataset.day;render()}
+  else if(b.dataset.new){addVial(v?v.pep:'tirz',v?v.mg:10,v?v.ml:2);say('Nieuwe vial toegevoegd. Pas sterkte en BAC water aan.')}
+  else if(b.dataset.vpep){v.pep=b.dataset.vpep;save();render()}
+  else if(b.dataset.vmg){v.mg=+b.dataset.vmg;save();render()}
+  else if(b.dataset.vml){v.ml=+b.dataset.vml;save();render()}
+  else if(b.dataset.vsyr){v.syr=+b.dataset.vsyr;save();render()}
+  else if(b.id==='logb'){
+    const h=v.log[0]?(Date.now()-new Date(v.log[0].t))/36e5:1e9;
+    if(h<(v.every-1)*24&&!confirmLog){confirmLog=true;b.textContent=(h<24?'Je hebt vandaag al geprikt.':`Je prikte ${Math.round(h/24)} ${Math.round(h/24)===1?'dag':'dagen'} geleden al.`)+' Toch loggen?';b.classList.add('warnb');return}
+    logDose(v.dose)}
+  else if(b.dataset.fx){const x=b.dataset.fx;if(fx.has(x))fx.delete(x);else{if(x==='Geen klachten')fx.clear();else fx.delete('Geen klachten');fx.add(x)}b.parentNode.querySelectorAll('[data-fx]').forEach(c=>c.classList.toggle('on',fx.has(c.dataset.fx)))}
+  else if(b.dataset.edit!==undefined){editIdx=editIdx===+b.dataset.edit?null:+b.dataset.edit;render()}
+  else if(b.dataset.efx){const l=v.log[editIdx];l.fx=l.fx||[];const x=b.dataset.efx;l.fx=l.fx.includes(x)?l.fx.filter(y=>y!==x):x==='Geen klachten'?[x]:[...l.fx.filter(y=>y!=='Geen klachten'),x];save();render()}
+  else if(b.dataset.esave){editIdx=null;save();render()}
+  else if(b.id==='ovc'){navigator.clipboard?.writeText(overview()).then(()=>say('Overzicht gekopieerd.'),()=>{$('ov').select();say('Selecteer en kopieer de tekst handmatig.')})}
+  else if(b.id==='madeb'){v.made=today();save();render()}
+  else if(b.dataset.wdel){S.weight.splice(+b.dataset.wdel,1);save();render()}
+  else if(b.dataset.del){editIdx=null;v.log.splice(+b.dataset.del,1);save();render()}
+  else if(b.id==='delv'){if(b.dataset.c){S.vials=S.vials.filter(x=>x!==v);S.active=S.vials[0]?.id||null;save();render()}else{b.dataset.c=1;b.textContent='Zeker? Klik nogmaals'}}
+  else if(b.id==='bkc'){navigator.clipboard?.writeText($('bk').value).then(()=>say('Back-up gekopieerd.'),()=>{$('bk').select();say('Selecteer en kopieer de tekst handmatig.')})}
+  else if(b.id==='bkr'){try{const j=JSON.parse($('bk').value);if(!j.vials)throw 0;S=j;S.weight=S.weight||[];save();render();say('Back-up hersteld.')}catch(x){say('Dat is geen geldige back-up.')}}
+});
+document.addEventListener('submit',e=>{if(e.target.id==='wf'){e.preventDefault();addW(num($('wk').value),$('wd').value||today())}});
+document.addEventListener('input',e=>{if(e.target.id==='note'){note=e.target.value;return}
+  if(e.target.id==='enote'){const v=V();if(v&&editIdx!==null){v.log[editIdx].note=e.target.value;save()}return}
+  if(e.target.id!=='pr')return;const v=V();if(!v)return;v.dose=+e.target.value;const u=v.dose/conc(v)*100;
+  $('dval').textContent=f(v.dose)+' mg';$('units').textContent=f(u,1);$('mlt').innerHTML=mlText(v);const l=$('logb');if(l)l.textContent=f(v.dose)+' mg geprikt';drawSyr(u,v.syr)});
+document.addEventListener('change',e=>{
+  const v=V();if(!v)return;const id=e.target.id;if(id==='wk'||id==='wd')return;if(id==='site'){site=e.target.value||null;return}
+  if(id==='pp')v.pep=e.target.value;
+  else if(id==='pr')v.dose=+e.target.value;
+  else if(['pm','pw','pd'].includes(id)){const n=num(e.target.value);if(!(n>0))return render();v[{pm:'mg',pw:'ml',pd:'dose'}[id]]=n}
+  else if(id==='ps')v.syr=+e.target.value;
+  else if(id==='pe')v.every=+e.target.value;
+  else if(id==='pstart'){v.start=e.target.value||null}
+  else if(id==='pt'){if(!e.target.value)return;v.time=e.target.value}
+  else return;
+  save();render();
+});
+function bk(){$('bk').value=JSON.stringify(S)}
+render();setPal(PAL);
+}
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}</script>
+</body>
+</html>
